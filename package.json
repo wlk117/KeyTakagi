@@ -16,7 +16,7 @@
     "build:linux": "bash scripts/build-linux.sh"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.2.0"
+    "@tauri-apps/api": "^2.12.0"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2.2.7",
