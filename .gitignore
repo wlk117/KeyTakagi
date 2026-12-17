@@ -3,5 +3,7 @@ dist/
 src-tauri/target/
 src-tauri/gen/
 app/*.exe
+app/KuroCat
+linux-smoke/
 *.log
 Thumbs.db

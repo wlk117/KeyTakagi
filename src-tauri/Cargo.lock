@@ -1792,12 +1792,14 @@ dependencies = [
 name = "kuro-cat-pet"
 version = "5.2.4"
 dependencies = [
+ "libc",
  "serde",
  "serde_json",
  "tauri",
  "tauri-build",
  "windows 0.58.0",
  "windows-sys 0.59.0",
+ "x11-dl",
 ]
 
 [[package]]

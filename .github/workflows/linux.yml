@@ -1,0 +1,54 @@
+name: Linux build and smoke test
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      CARGO_BUILD_JOBS: 2
+      CARGO_PROFILE_RELEASE_LTO: 'false'
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: 16
+      CARGO_PROFILE_RELEASE_OPT_LEVEL: 1
+      CARGO_PROFILE_RELEASE_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Install Linux libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev librsvg2-dev libayatana-appindicator3-dev patchelf libx11-dev libxtst-dev xvfb xdotool openbox imagemagick dbus-x11
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - name: Check frontend
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm check
+          pnpm build
+      - name: Test Linux backend
+        run: cargo test --locked --release --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol --lib
+      - name: Build Debian package
+        run: pnpm tauri build --bundles deb
+      - name: X11 startup, keyboard, settings and quit smoke test
+        run: xvfb-run -a -s '-screen 0 1280x900x24' dbus-run-session -- bash scripts/smoke-linux.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: KeyTakagi-Linux-x86_64
+          path: |
+            src-tauri/target/release/bundle/deb/*.deb
+            linux-smoke/*
+          if-no-files-found: warn

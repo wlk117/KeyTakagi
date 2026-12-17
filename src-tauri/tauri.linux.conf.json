@@ -1,0 +1,10 @@
+{
+  "bundle": {
+    "targets": ["deb"],
+    "category": "Utility",
+    "shortDescription": "高木猫猫桌面键鼠伙伴（Linux X11）",
+    "linux": {
+      "deb": {"depends": ["libx11-6"]}
+    }
+  }
+}

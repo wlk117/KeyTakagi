@@ -5,7 +5,7 @@ import {getCurrentWindow} from '@tauri-apps/api/window';
 import {KuroCatEngine} from './catEngine';
 import {catAudio} from './audio';
 import {DEFAULT_TAIL_KEY_IDS} from './tailKeyTypes';
-import type {Settings, InputEvent} from './settings';
+import type {Settings, InputEvent,PlatformInfo} from './settings';
 import base from './takagi-sailor-smile.png';
 import hiss from './takagi-sailor-hiss.png';
 import happy from './takagi-sailor-happy.png';
@@ -64,6 +64,16 @@ canvas.addEventListener('pointerup',event=>{
 canvas.addEventListener('lostpointercapture',()=>{pointer=null;});
 window.addEventListener('resize',()=>engine.resize());
 if(native){
+  const platform=await invoke<PlatformInfo>('get_platform_info');
+  if(platform.linux&&!platform.globalInput){
+    // Wayland has no portable permission-free global hook. Keep local interactions usable.
+    window.addEventListener('keydown',e=>handleInput({kind:'keyDown',vk:e.keyCode,repeat:e.repeat}));
+    window.addEventListener('keyup',e=>handleInput({kind:'keyUp',vk:e.keyCode}));
+    canvas.addEventListener('pointermove',e=>engine.onWindowCursor(e.offsetX/canvas.clientWidth,e.offsetY/canvas.clientHeight,true));
+    canvas.addEventListener('pointerenter',()=>{pointerOnPet=true;});
+    canvas.addEventListener('pointerleave',()=>{pointerOnPet=false;});
+  }
+  await listen<string>('takagi-input-error',event=>{console.error(event.payload);void invoke('open_menu');});
   applySettings(await invoke<Settings>('get_settings'));
   await listen<Settings>('takagi-settings',event=>applySettings(event.payload));
   await listen<InputEvent>('kuro-input',event=>handleInput(event.payload));
@@ -82,7 +92,7 @@ if(native){
     const zone=inside?engine.hitTestCatZoneAtClientPoint(x,y):null;
     engine.onWindowCursor(x/rect.width,y/rect.height,opaque&&zone!==null);
     const ignore=!opaque&&!dragging&&!pointer;
-    if(ignore!==ignoreCursor){ignoreCursor=ignore;void getCurrentWindow().setIgnoreCursorEvents(ignore);}
+    if(ignore!==ignoreCursor){ignoreCursor=ignore;void getCurrentWindow().setIgnoreCursorEvents(ignore).catch(()=>{ignoreCursor=false;});}
   });
 }else{
   applySettings({scale:1,opacity:1,alwaysOnTop:true,autostart:false,showKeyBubbles:true,
