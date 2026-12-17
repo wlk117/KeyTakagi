@@ -1,0 +1,25 @@
+{
+  "name": "kuro-cat-pet",
+  "version": "5.2.4",
+  "private": true,
+  "description": "高木猫猫 Windows 桌面键鼠伙伴",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "tauri": "tauri",
+    "tauri:dev": "tauri dev",
+    "tauri:build": "tauri build",
+    "check": "tsc && node dev/check-takagi-cloth.mjs && node dev/check-takagi-rig.mjs && node dev/check-takagi-reaction.mjs",
+    "build:windows": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build.ps1"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.2.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.7",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.7"
+  }
+}

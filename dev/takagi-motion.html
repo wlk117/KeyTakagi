@@ -1,0 +1,53 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>高木猫猫动作检查</title><style>
+body{margin:0;background:#eee7df;color:#55493f;font:14px system-ui}#stages{display:flex} .stage{width:420px;height:464px}h3{margin:0;height:24px;text-align:center}canvas{width:420px;height:440px}button{margin:6px;padding:5px 10px}#film{display:grid;grid-template-columns:repeat(4,210px)}#film canvas{width:210px;height:220px}#state{padding:6px}
+</style><div id="stages"><div class="stage"><h3>高木猫猫</h3><canvas id="pet"></canvas></div></div>
+<button id="idle">双手放两膝之间</button><button id="curl">眯眼笑冒爱心</button><button id="keys">敲键与尾巴</button><button id="edges">边缘按键</button><button id="mouse">握鼠标</button><button id="happy">摸头</button><button id="test-hiss">验证哈气</button><button id="test-happy">验证开心</button><button id="sequence">连续动作</button><button id="frames">过渡逐帧</button><button id="export">导出动作预览</button><div id="state"></div><div id="film"></div>
+<script type="module">
+import {KuroCatEngine} from '/src/catEngine.ts';import base from '/src/takagi-sailor-smile.png';import hiss from '/src/takagi-sailor-hiss.png';import {TakagiPetReaction} from '/src/takagiPetReaction.ts';import happy from '/src/takagi-sailor-happy.png';
+const e=new KuroCatEngine(document.getElementById('pet'),{embedded:true});
+const params=new URLSearchParams(location.search),layout=['98','108'].includes(params.get('layout'))?params.get('layout'):'65';
+const dimensions=layout==='108'?[540,456]:layout==='98'?[480,450]:[420,440];
+const stage=document.querySelector('.stage'),petCanvas=document.getElementById('pet');
+stage.style.width=dimensions[0]+'px';stage.style.height=(dimensions[1]+24)+'px';
+petCanvas.style.width=dimensions[0]+'px';petCanvas.style.height=dimensions[1]+'px';
+document.querySelector('h3').textContent='高木猫猫 · '+layout+' 键';
+e.setKeyboardConfig(layout,params.get('orientation')==='viewer'?'viewer':'cat');e.resize();
+e.setPlazaSprite2D({takagiHands:true,showKuroKeyboard:true,breathAmp:.012,layers:{base:{assetId:'base',url:base},hiss:{assetId:'hiss',url:hiss},happy:{assetId:'happy',url:happy}}});
+const engines=[e];engines.forEach(e=>{e.setMouseVisible(true);e.start()});
+let timers=[];const interval=(f,t)=>{let id=setInterval(f,t);timers.push(id);return id};const later=(f,t)=>{let id=setTimeout(f,t);timers.push(id);return id};
+const clear=()=>{timers.forEach(clearInterval);timers.forEach(clearTimeout);timers=[];engines.forEach(e=>{e.start();[65,74,13,27,111,96,103,112,123].forEach(v=>e.onKeyUp(v));e.setTailKeyConfig('smart',['enter','space','bs','esc']);e.onMouseUp('left')})};
+const keydown=()=>engines.forEach(e=>{e.onKeyDown(65,false,true);e.onKeyDown(74,false,true);e.onKeyDown(13,false,true)});
+const keyup=()=>engines.forEach(e=>[65,74,13].forEach(v=>e.onKeyUp(v)));
+function idle(){clear()}
+function keys(){clear();keydown();interval(()=>engines.forEach(e=>[65,74,13].forEach(v=>e.onKeyDown(v,true))),100)}
+function mouse(){clear();interval(()=>engines.forEach(e=>e.onGlobalMouseMove(.5+Math.sin(performance.now()/500)*.17,.5)),60)}
+function curl(){clear();engines.forEach(e=>{e.onKeyDown(65,false,true);e.onKeyDown(74,false,true)});later(()=>engines.forEach(e=>{e.onKeyUp(65);e.onKeyUp(74)}),60);later(()=>engines.forEach(e=>e.stop()),600)}
+document.getElementById('idle').onclick=idle;document.getElementById('keys').onclick=keys;document.getElementById('mouse').onclick=mouse;document.getElementById('curl').onclick=curl;
+document.getElementById('edges').onclick=()=>{clear();e.setTailKeyConfig('off',[]);[27,111].forEach(v=>e.onKeyDown(v,false,true));interval(()=>[27,111].forEach(v=>e.onKeyDown(v,true)),100);};
+document.getElementById('happy').onclick=()=>{clear();e.plazaSprite2d.takagiPetReaction=new TakagiPetReaction();e.applyRemoteTap('head')};
+document.getElementById('test-hiss').onclick=()=>{clear();e.plazaSprite2d.takagiPetReaction=new TakagiPetReaction(()=>0.1);e.applyRemoteTap('head');};
+document.getElementById('test-happy').onclick=()=>{clear();e.plazaSprite2d.takagiPetReaction=new TakagiPetReaction(()=>0.8);e.applyRemoteTap('head');};
+document.getElementById('sequence').onclick=()=>{clear();let phase=0;interval(()=>{phase=(phase+1)%90; if(phase===5)keydown();if(phase>5&&phase<20)engines.forEach(e=>[65,74,13].forEach(v=>e.onKeyDown(v,true)));if(phase===20)keyup();if(phase>40&&phase<66)engines.forEach(e=>e.onGlobalMouseMove(.5+Math.sin(performance.now()/400)*.25,.5));if(phase===80)engines.forEach(e=>e.triggerHappyDemo(1500))},100)};
+document.getElementById('frames').onclick=()=>{clear();document.getElementById('film').replaceChildren();keydown();later(keyup,250);let count=0;interval(()=>{if(count>=12)return;let c=document.createElement('canvas');c.width=420;c.height=440;c.getContext('2d').drawImage(document.getElementById('pet'),0,0,420,440);document.getElementById('film').append(c);count++},110)};
+
+document.getElementById('export').onclick=()=>{
+  clear();engines.forEach(e=>e.triggerWakeDemo());
+  const frames=[],record=document.createElement('canvas');record.width=330;record.height=350;
+  const ctx=record.getContext('2d'),source=document.getElementById('pet');
+  const begin=performance.now();let pressed=false,released=false,petted=false;
+  const id=interval(()=>{
+    const t=performance.now()-begin;
+    if(t>=900&&t<2100){if(!pressed){keydown();pressed=true}engines.forEach(e=>[65,74,13].forEach(v=>e.onKeyDown(v,true)))}
+    if(t>=2100&&!released){keyup();released=true}
+    if(t>=3500&&t<5400)engines.forEach(e=>e.onGlobalMouseMove(.5+Math.sin(t/500)*.18,.5));
+    if(t>=8000&&!petted){engines.forEach(e=>e.triggerHappyDemo(2000));petted=true}
+    ctx.fillStyle='#eee7df';ctx.fillRect(0,0,330,350);
+    const ratio=source.width/420;ctx.drawImage(source,35*ratio,65*ratio,330*ratio,350*ratio,0,0,330,350);
+    frames.push(record.toDataURL('image/png'));
+    if(t>=9800){clearInterval(id);const blob=new Blob([JSON.stringify({duration:80,frames})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='takagi-motion-frames.json';a.click();document.getElementById('state').textContent='动作预览导出完成';}
+  },80);
+};
+
+const renderCosts=[];e.onAfterRender=()=>{renderCosts.push(performance.now()-e.lastRenderPerfMs);if(renderCosts.length>120)renderCosts.shift()};
+function status(){const r=e.plazaSprite2d,tf=r.lastTransform;document.getElementById('state').textContent='左爪 '+e.leftPaw.mode+' / 右爪 '+e.rightPaw.mode+(renderCosts.length?' · 平均渲染 '+(renderCosts.reduce((a,b)=>a+b,0)/renderCosts.length).toFixed(1)+'ms':'')+(params.has('rig')?' · '+JSON.stringify({tf,arms:r.takagiPaws.poses}):'');requestAnimationFrame(status)} status();
+</script></html>
