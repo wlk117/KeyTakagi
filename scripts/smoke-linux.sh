@@ -36,8 +36,17 @@ main="$(wait_window '高木猫猫')"
 settings="$(wait_window '高木猫猫设置')"
 # Let WebKit finish painting; smoke images are attached to the build artifact.
 sleep 4
+xdotool getwindowgeometry --shell "$main" >linux-smoke/pet-geometry.txt
+import -window root linux-smoke/desktop.png
 import -window "$main" linux-smoke/pet.png
 import -window "$settings" linux-smoke/settings.png
+# A rendered character must not be clipped by an off-screen startup position.
+read -r image_width image_height < <(identify -format '%w %h' linux-smoke/pet.png)
+if (( image_width < 400 || image_height < 420 )); then
+  cat linux-smoke/pet-geometry.txt >&2
+  echo 'The pet window is clipped or undersized' >&2
+  exit 1
+fi
 xdotool keydown a
 sleep .1
 xdotool keyup a

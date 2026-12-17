@@ -49,6 +49,17 @@ fn reset_position(app: tauri::AppHandle) {
     if let Some(window)=app.get_webview_window("main") {
         if let (Ok(Some(monitor)),Ok(size))=(window.primary_monitor(),window.outer_size()) {
             let pos=monitor.position();let area=monitor.size();
+            // GTK applies the requested size asynchronously during setup. The first
+            // outer_size can still be 0/1, which places the pet below the screen.
+            #[cfg(target_os="linux")]
+            let size={
+                let settings=get_settings(app.state());
+                let (w,h)=match settings.keyboard_layout.as_str(){"98"=>(480.,450.),"108"=>(540.,456.),_=>(420.,440.)};
+                let factor=monitor.scale_factor()*settings.scale;
+                tauri::PhysicalSize::new((w*factor).round() as u32,(h*factor).round() as u32)
+            };
+            #[cfg(target_os="linux")]
+            let size=tauri::PhysicalSize::new(size.width.min(area.width.saturating_sub(24)),size.height.min(area.height.saturating_sub(55)));
             let _=window.set_position(PhysicalPosition::new(pos.x+area.width as i32-size.width as i32-24,pos.y+area.height as i32-size.height as i32-55));
         }
     }
