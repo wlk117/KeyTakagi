@@ -47,8 +47,10 @@ fn update_settings(app: tauri::AppHandle,state: State<AppState>,patch: serde_jso
 #[tauri::command]
 fn reset_position(app: tauri::AppHandle) {
     if let Some(window)=app.get_webview_window("main") {
-        if let (Ok(Some(monitor)),Ok(size))=(window.primary_monitor(),window.outer_size()) {
+        if let (Ok(Some(monitor)),Ok(_measured_size))=(window.primary_monitor(),window.outer_size()) {
             let pos=monitor.position();let area=monitor.size();
+            #[cfg(target_os="windows")]
+            let size=_measured_size;
             // GTK applies the requested size asynchronously during setup. The first
             // outer_size can still be 0/1, which places the pet below the screen.
             #[cfg(target_os="linux")]

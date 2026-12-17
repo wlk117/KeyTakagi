@@ -41,7 +41,7 @@ import -window root linux-smoke/desktop.png
 import -window "$main" linux-smoke/pet.png
 import -window "$settings" linux-smoke/settings.png
 # A rendered character must not be clipped by an off-screen startup position.
-read -r image_width image_height < <(identify -format '%w %h' linux-smoke/pet.png)
+read -r image_width image_height < <(identify -format '%w %h\n' linux-smoke/pet.png)
 if (( image_width < 400 || image_height < 420 )); then
   cat linux-smoke/pet-geometry.txt >&2
   echo 'The pet window is clipped or undersized' >&2
